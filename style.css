@@ -57,6 +57,8 @@ p{max-width:62ch;text-wrap:pretty}
 .lead.plain{grid-template-columns:minmax(0,1fr);gap:8px}.lead .about{margin:0}
 .credit{position:absolute;left:var(--pad);bottom:14px;font-size:14px;max-width:min(560px,46vw);color:var(--ink);background:rgb(255 255 255/.86);padding:3px 10px;border-radius:8px}
 .tip{position:absolute;left:0;top:0;pointer-events:none;background:#fff;color:var(--ink);font-weight:600;font-size:15px;line-height:1;padding:9px 14px;border-radius:16px;white-space:nowrap}
+.pull{display:none;position:absolute;pointer-events:none;transform:translate(-50%,-100%);background:#fff;color:var(--ink);font-weight:600;font-size:15px;line-height:1;padding:9px 14px;border-radius:16px;white-space:nowrap}
+.stage.one:not(.noart,.nogl,.turned) .pull{display:block}.nogl #turn,.noart #turn{display:none}
 .nogl #water{display:none}.nogl{background-image:linear-gradient(transparent 78%,rgb(255 255 255/.12))}.nogl:not(.one)::after{content:"";position:absolute;z-index:-1;right:4%;bottom:14%;width:44%;height:42%;background:url(img/tank/phenochilus.webp) center/contain no-repeat}.nogl.one::before{content:"";grid-row:2;grid-column:1;min-height:240px;margin:24px;background:var(--pic) center/contain no-repeat}
 
 /* лента видов */

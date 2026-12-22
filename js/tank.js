@@ -164,7 +164,7 @@
   });
   shoal.forEach(function (f) { f.home = f.z; load(f.s); });
 
-  var focus = -1, open = false, zone = { l: 0, r: 1, t: 0, b: 1 }, food = [], A = rgb(ALL[0]), B = rgb(ALL[1]), At = A, Bt = B, lean = 0, leanT = 0, sandH = 130, sandT = 130;
+  var focus = -1, open = false, zone = { l: 0, r: 1, t: 0, b: 1 }, food = [], A = rgb(ALL[0]), B = rgb(ALL[1]), At = A, Bt = B, lean = 0, leanT = 0, turn = 0, turnT = 0, spin = 0, turned = false, held = null, sandH = 130, sandT = 130;
 
   function size(f) {
     var u = clamp(W * .19, 118, 270) * f.k * (.45 + FISH[f.s].cm / 28) * Math.min(1, Math.sqrt(.46 / tex[f.s].asp));
@@ -184,11 +184,11 @@
   function place(all) {                       // сразу на места: первый кадр и режим без движения
     shoal.forEach(function (f) {
       f.L = size(f);
-      if (focus === f.s && f.lead) { f.x = cx(); f.y = cy(); f.z = 0; f.yaw = Math.PI; }
+      if (focus === f.s && f.lead) { f.x = cx(); f.y = cy(); f.z = 0; f.yaw = Math.PI + turn; }
       else if (all) { f.z = !open ? f.home : f.home - 900; pick(f); f.x = f.tx; f.y = f.ty; pick(f); f.yaw = f.tx > f.x ? Math.PI : 0; }
     });
   }
-  function cx() { return (zone.l + zone.r) / 2 - W / 2 + shoalLead().L * .08; }
+  function cx() { return (zone.l + zone.r) / 2 - W / 2 + shoalLead().L * .08 * Math.cos(turn); }
   function cy() { return H / 2 - (zone.t + zone.b) / 2; }
   function shoalLead() { return shoal.find(function (f) { return f.lead && f.s === focus; }) || shoal[0]; }
 
@@ -206,6 +206,8 @@
     var e = 1 - Math.exp(-dt * 2.6), j;
     for (j = 0; j < 3; j++) { A[j] += (At[j] - A[j]) * e; B[j] += (Bt[j] - B[j]) * e; }
     sandH += (sandT - sandH) * e;
+    if (!held) { turnT += spin * dt; spin *= Math.exp(-dt * 3.2); }
+    turn += (turnT - turn) * (1 - Math.exp(-dt * 16));
     lean += (leanT - lean) * (1 - Math.exp(-dt * 3));
     food.forEach(function (p) { p.vy += (-34 - p.vy) * dt * 2; p.y += p.vy * dt; p.x += Math.sin(t * 2 + p.o) * 8 * dt; p.age += dt; });
     food = food.filter(function (p) { return !p.eaten && p.y > -H / 2 + sandH * .4 && p.age < 30; });
@@ -240,7 +242,7 @@
       f.vx += (dx / d * sp - f.vx) * ac; f.vy += (dy / d * sp * (me ? 1 : .55) - f.vy) * ac;
       f.x += f.vx * dt; f.y += f.vy * dt;
       var v = Math.hypot(f.vx, f.vy), face = me && d < 60 ? Math.PI + lean + Math.sin(t * .45) * .42 : (f.vx > 6 ? Math.PI : f.vx < -6 ? 0 : f.yaw > 1.57 ? Math.PI : 0) + Math.sin(t * .23 + f.k * 60) * .4;
-      f.yaw += (face - f.yaw) * (1 - Math.exp(-dt * 4));
+      if (me && turned) f.yaw = Math.PI + turn; else f.yaw += (face - f.yaw) * (1 - Math.exp(-dt * 4));
       f.ph += dt * (2.6 + Math.min(v, 420) * .035);
       f.am = .045 + Math.min(v, 300) * .00016;
       f.pitch = clamp(f.vy / (Math.abs(f.vx) + 60), -.45, .45) * (me ? .3 : 1);
@@ -292,6 +294,7 @@
     if (one) zone = !open ? { l: 0, r: W, t: c.bottom - r.top + 6, b: H - 10 } : { l: 8, r: W - 8, t: 96, b: c.top - r.top - 26 };
     else zone = !open ? { l: c.right - r.left - 40, r: W, t: 70, b: H } : { l: 16, r: c.left - r.left - 24, t: 100, b: H - 60 };
     if (first) place(true);
+    var pl = document.getElementById("pull"); pl.style.left = (zone.l + zone.r) / 2 + "px"; pl.style.top = zone.b + (one ? 18 : 0) + "px";
     still();
   }
   new ResizeObserver(layout).observe(stage);
@@ -310,7 +313,7 @@
   cv.addEventListener("webglcontextlost", function () { stage.classList.add("nogl"); });
 
   /* курсор и касание */
-  var tip = document.getElementById("tip"), over = null, mouse = null;
+  var tip = document.getElementById("tip"), over = null, mouse = null, dragged = false;
   function hit(px, py) {
     var best = null;
     shoal.forEach(function (f) {
@@ -320,10 +323,11 @@
     });
     return best;
   }
+  function mine(f) { return !!f && f.s === focus && f.lead; }
   function hint() {
-    over = mouse ? hit(mouse[0], mouse[1]) : null;
-    if (over && over.s === focus && over.lead) over = null;
-    tip.hidden = !over; cv.style.cursor = over ? "pointer" : !open ? "crosshair" : "default";
+    over = mouse && !held ? hit(mouse[0], mouse[1]) : null;
+    var own = mine(over); if (own) over = null;
+    tip.hidden = !over; cv.style.cursor = held ? "grabbing" : own ? "grab" : over ? "pointer" : !open ? "crosshair" : "default";
     if (over) {
       var k = D / (D - over.z), name = FISH[over.s].short;
       if (tip.textContent !== name) tip.textContent = name;
@@ -333,7 +337,29 @@
   function at(e) { var r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
   cv.addEventListener("pointermove", function (e) { if (e.pointerType !== "mouse") return; mouse = at(e); leanT = (mouse[0] / W - .3) * .9; if (calm.matches) hint(); });
   cv.addEventListener("pointerleave", function () { mouse = null; leanT = 0; tip.hidden = true; });
+  /* вращение: рыба остаётся в том положении, в котором её отпустили */
+  function begin() { if (!turned) { turn = turnT = shoalLead().yaw - Math.PI; turned = true; } spin = 0; stage.classList.add("turned"); }
+  function pose() { if (calm.matches) { turn = turnT; shoalLead().yaw = Math.PI + turn; shoalLead().x = cx(); draw(3); } }
+  cv.addEventListener("pointerdown", function (e) {
+    dragged = false; if (held || e.button || !e.isPrimary) return;
+    var p = at(e); if (!mine(hit(p[0], p[1]))) return;
+    held = { id: e.pointerId, x0: p[0], x: p[0], t: e.timeStamp, k: Math.PI / Math.max(shoalLead().L * .9, 200) }; spin = 0;
+    cv.setPointerCapture(e.pointerId); hint();
+  });
+  cv.addEventListener("pointermove", function (e) {
+    if (!held || e.pointerId !== held.id) return;
+    var x = at(e)[0], dx = x - held.x, dt = Math.max(e.timeStamp - held.t, 1) / 1000;
+    if (!dragged) { if (Math.abs(x - held.x0) < 5) return; dragged = true; begin(); }
+    turnT += dx * held.k; spin += (clamp(dx * held.k / dt, -7, 7) - spin) * .5; held.x = x; held.t = e.timeStamp; pose();
+  });
+  function drop(e) {
+    if (!held || e.pointerId !== held.id) return;
+    if (!dragged || e.timeStamp - held.t > 80 || calm.matches) spin = 0;      // остановил и отпустил: без докрутки
+    held = null; hint();
+  }
+  cv.addEventListener("pointerup", drop); cv.addEventListener("pointercancel", drop);
   cv.addEventListener("click", function (e) {
+    if (dragged) return;
     var p = at(e), f = hit(p[0], p[1]);
     if (f && !(f.s === focus && f.lead)) { tip.hidden = true; mouse = null; stage.dispatchEvent(new CustomEvent("fish", { detail: FISH[f.s].id })); }
     else if (!f && !open) feed(p[0], p[1]);
@@ -347,6 +373,8 @@
   }
   window.Tank = {
     ok: true, feed: feed, layout: layout,
+    held: function () { return !!held; },
+    turn: function (a) { if (focus < 0) return; begin(); turnT = Math.round((turnT + a) / a) * a; pose(); },
     /* water приходит от карточки; у вида без изображения плавает стая */
     focus: function (id, water) {
       var was = focus; focus = FISH.findIndex(function (f) { return f.id === id; }); open = !!id;
@@ -356,9 +384,11 @@
       }
       if (focus >= 0) detail(focus);
       var p = water || ALL; At = rgb(p[0]); Bt = rgb(p[1]); food = []; leanT = 0;
+      turn = turnT = spin = 0; turned = false; held = null; dragged = false;
+      shoal.forEach(function (f) { f.yaw -= Math.floor(f.yaw / 6.2832) * 6.2832; });
       layout(); shoal.forEach(function (f) { if (!(focus === f.s && f.lead)) pick(f); }); still(); wake();
     },
-    state: function () { return { focus: focus, ready: tex.filter(function (o) { return o.ready; }).length, plain: tex.filter(function (o) { return o.m && o.m.plain; }).length, fine: focus >= 0 && !!tex[focus].big, zone: zone, food: food.length, fish: shoal.map(function (f) { return [f.s, Math.round(f.x), Math.round(f.y), Math.round(f.z), Math.round(f.L)]; }) }; }
+    state: function () { return { focus: focus, turn: turn, ready: tex.filter(function (o) { return o.ready; }).length, plain: tex.filter(function (o) { return o.m && o.m.plain; }).length, fine: focus >= 0 && !!tex[focus].big, zone: zone, food: food.length, fish: shoal.map(function (f) { return [f.s, Math.round(f.x), Math.round(f.y), Math.round(f.z), Math.round(f.L)]; }) }; }
   };
   wake();
 })();

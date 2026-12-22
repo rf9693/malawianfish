@@ -92,12 +92,13 @@
   $("brand").addEventListener("click", function (e) { e.preventDefault(); show(null); });
   $("prev").addEventListener("click", function () { near(-1); $("prev").focus({ preventScroll: true }); });
   $("next").addEventListener("click", function () { near(1); $("next").focus({ preventScroll: true }); });
+  $("turn").addEventListener("click", function () { if (window.Tank.turn) window.Tank.turn(Math.PI / 4); });
   stage.addEventListener("keydown", function (e) {
     if (!now) return;
     if (e.key === "ArrowLeft") near(-1); else if (e.key === "ArrowRight") near(1); else if (e.key === "Escape") $("back").click();
   });
   var sx = null, sy = 0;
-  stage.addEventListener("touchstart", function (e) { sx = e.touches.length === 1 ? e.touches[0].clientX : null; sy = e.touches[0].clientY; }, { passive: true });
+  stage.addEventListener("touchstart", function (e) { sx = e.touches.length === 1 && !(window.Tank.held && window.Tank.held()) ? e.touches[0].clientX : null; sy = e.touches[0].clientY; }, { passive: true });
   stage.addEventListener("touchend", function (e) {
     if (sx === null || !now) return;
     var dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null;

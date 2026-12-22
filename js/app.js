@@ -110,7 +110,10 @@
   var rows = [], chips = [];
   function chip(g, text, n) {
     var b = el("button", "", text + " "); b.type = "button"; b.append(el("span", "", n)); b.dataset.g = g;
-    b.addEventListener("click", function () { $("find").value = ""; pick(g); });
+    b.addEventListener("click", function () {
+      $("find").value = ""; pick(g);
+      if ($("groups").getBoundingClientRect().top < 0) $("groups").scrollIntoView({ behavior: "instant" });
+    });
     chips.push(b); $("chips").append(b);
   }
   /* группа и поиск сменяют друг друга: иначе поиск внутри группы молча ничего не находит */
@@ -121,7 +124,6 @@
     });
     rows.forEach(function (r) { r[0].hidden = false; r[2].hidden = !!g && r[2].dataset.g !== g; });
     $("found").textContent = "";
-    if ($("groups").getBoundingClientRect().top < 0) $("groups").scrollIntoView({ behavior: "instant" });
   }
   chip("", "Все", FISH.length);
   Object.keys(window.GROUPS).forEach(function (g) {

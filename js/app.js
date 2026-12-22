@@ -1,0 +1,258 @@
+(function () {
+  "use strict";
+  var FISH = window.FISH, SWIM = FISH.filter(function (f) { return f.art; }), KEY = "malawianfish-letter";
+  var $ = function (id) { return document.getElementById(id); };
+  var list = [];                       // [{id, name, qty}]
+  try { list = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { list = []; }
+  if (!Array.isArray(list)) list = [];
+  // рыба, убранная из каталога, не должна остаться в сохранённом списке
+  list = list.filter(function (x) { return x && x.name && (x.own || byId(x.id)); });
+
+  function byId(id) { return FISH.find(function (f) { return f.id === id; }); }
+  function inList(id) { return list.find(function (x) { return x.id === id; }); }
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function plural(n, a, b, c) {
+    var d = n % 10, h = n % 100;
+    return d === 1 && h !== 11 ? a : d > 1 && d < 5 && (h < 12 || h > 14) ? b : c;
+  }
+  function icon(d) { return '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="' + d + '"/></svg>'; }
+
+  /* цены: [[размер, рублей], …], даже если цифра одна */
+  function sizes(f) {
+    if (!f.prices) return el("p", "ask", "Цена по запросу");
+    var d = el("dl", "sizes");
+    f.prices.forEach(function (p) { var x = el("div"); x.append(el("dt", "", p[0].replace(/ см/, "\u00a0см")), el("dd", "", p[1] + "\u00a0руб.")); d.append(x); });
+    return d;
+  }
+
+  /* кнопка «в список» есть в карточке и в прайсе, состояние у них общее */
+  function addButton(f, cls) {
+    var b = el("button", cls); b.type = "button"; b.dataset.add = f.id;
+    b.addEventListener("click", function () { toggle(f.id, f.name); });
+    return b;
+  }
+
+  /* аквариум: стая или одна рыба */
+  var stage = $("stage"), card = $("card"), now = null;
+  function show(id, quiet) {
+    var f = byId(id), w = f && (f.water || window.GROUPS[f.group].water); now = f ? f.id : null;
+    stage.classList.toggle("one", !!f);
+    $("hello").hidden = !!f; $("pilot").hidden = card.hidden = !f; $("credit").hidden = !f || !f.art; stage.classList.toggle("noart", !!f && !f.art);
+    stage.style.setProperty("--on", f ? w[2] : ""); stage.style.setProperty("--deep", f ? (w[2] === "#ffffff" ? w[1] : "#ffffff") : "");
+    stage.style.backgroundColor = f ? w[1] : "";
+    document.querySelector("meta[name=theme-color]").content = f ? w[0] : "#0f6b82";
+    if (f) {
+      stage.style.setProperty("--pic", f.art ? 'url("img/tank/' + f.art + '.webp")' : "none");
+      var lead = el("div", f.photo ? "lead" : "lead plain"), ph = f.photo && el("img");
+      if (ph) { ph.src = "img/" + f.photo; ph.alt = f.alt; ph.width = ph.height = 96; lead.append(ph); }
+      lead.append(el("p", "", f.text)); if (!f.art) lead.append(el("p", "about", "Снимка этой рыбы пока нет."));
+      var care = el("dl", "care");
+      [["Содержание", f.keep], ["Совместимость", f.mates], ["Размножение", f.breed], ["Кормление", f.feed]].forEach(function (c) {
+        if (!c[1]) return;
+        var d = el("div"); d.append(el("dt", "", c[0]), el("dd", "", c[1].replace(/ (см|л|°C)(?=[ .,:]|$)/g, "\u00a0$1").replace(/(\d)–(\d)/g, "$1\u2060–\u2060$2"))); care.append(d);
+      });
+      var buy = el("div", "buy"), cost = el("div", "cost");
+      cost.append(sizes(f)); if (f.asof) cost.append(el("small", "", "Цена за " + f.asof));
+      buy.append(cost, addButton(f, "btn"));
+      card.replaceChildren(el("h2", "", f.name), el("p", "latin", f.latin), lead, care, el("p", "about", "Цифры по уходу из справочников. Под ваш аквариум Сергей уточнит."), buy);
+      var cr = f.credit || {};
+      $("credit").replaceChildren(cr.url ? Object.assign(el("a", "", cr.text), { href: cr.url, target: "_blank", rel: "noopener" }) : cr.text || "Рыба вырезана из снимка Сергея");
+    }
+    document.querySelectorAll("#strip button").forEach(function (b) {
+      var on = b.dataset.id === now; b.setAttribute("aria-current", on);
+      if (on) $("strip").scrollTo({ left: b.offsetLeft - ($("strip").clientWidth - b.offsetWidth) / 2, behavior: "smooth" });
+    });
+    marks(); window.Tank.focus(now, w);
+    if (!quiet) {
+      history.replaceState(null, "", f ? "#" + f.id : location.pathname + location.search);
+      if (stage.getBoundingClientRect().top < -40 || stage.getBoundingClientRect().top > 40) stage.scrollIntoView();
+      if (f) card.focus({ preventScroll: true });
+    }
+  }
+  function near(d) {
+    var a = byId(now).art ? SWIM : FISH, i = a.findIndex(function (f) { return f.id === now; });
+    show(a[(i + d + a.length) % a.length].id);
+  }
+  SWIM.forEach(function (f) {
+    var b = el("button"), im = el("img"); b.type = "button"; b.dataset.id = f.id;
+    b.style.setProperty("--w", f.water[0]); b.style.setProperty("--t", f.water[2]);
+    im.src = "img/tank/" + f.art + "-s.webp"; im.alt = ""; im.loading = "lazy";
+    b.append(im, f.short); b.addEventListener("click", function () { show(f.id); }); $("strip").append(b);
+  });
+  stage.addEventListener("fish", function (e) { show(e.detail); });
+  $("tour").addEventListener("click", function () { show(SWIM[0].id); });
+  $("feed").addEventListener("click", function () { window.Tank.feed(); });
+  if (!window.Tank.ok) $("feed").hidden = true;
+  $("back").addEventListener("click", function () { show(null); $("tour").focus({ preventScroll: true }); });
+  $("brand").addEventListener("click", function (e) { e.preventDefault(); show(null); });
+  $("prev").addEventListener("click", function () { near(-1); $("prev").focus({ preventScroll: true }); });
+  $("next").addEventListener("click", function () { near(1); $("next").focus({ preventScroll: true }); });
+  stage.addEventListener("keydown", function (e) {
+    if (!now) return;
+    if (e.key === "ArrowLeft") near(-1); else if (e.key === "ArrowRight") near(1); else if (e.key === "Escape") $("back").click();
+  });
+  var sx = null, sy = 0;
+  stage.addEventListener("touchstart", function (e) { sx = e.touches.length === 1 ? e.touches[0].clientX : null; sy = e.touches[0].clientY; }, { passive: true });
+  stage.addEventListener("touchend", function (e) {
+    if (sx === null || !now) return;
+    var dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 2) near(dx < 0 ? 1 : -1);
+  });
+
+  var more = el("a", "", "Весь прайс: " + FISH.length + " " + plural(FISH.length, "вид", "вида", "видов")); more.href = "#price"; $("strip").append(more);
+
+  /* прайс */
+  var rows = [];
+  Object.keys(window.GROUPS).forEach(function (g) {
+    var own = FISH.filter(function (f) { return f.group === g; }); if (!own.length) return;
+    var box = el("div", "group"), t = el("div"), ul = el("ul", "rows");
+    t.append(el("h3", "", window.GROUPS[g].title), el("p", "", window.GROUPS[g].note));
+    own.forEach(function (f) {
+      var li = el("li", f.art ? "" : "bare"), im = el(f.art ? "img" : "span"), n = el("div"), see = el("button", "see", f.name);
+      if (f.art) { im.src = "img/tank/" + f.art + "-s.webp"; im.alt = ""; im.loading = "lazy"; }
+      see.type = "button"; see.addEventListener("click", function () { show(f.id); });
+      n.append(see, el("i", "", f.latin));
+      var c = el("div", "cost"); c.append(sizes(f)); if (f.asof) c.append(el("i", "", "Цена за " + f.asof));
+      rows.push([li, (f.name + " " + f.short + " " + f.latin).toLowerCase().replace(/ё/g, "е"), box]);
+      li.append(im, n, c, addButton(f, "btn ghost")); ul.append(li);
+    });
+    box.append(t, ul); $("groups").append(box);
+  });
+
+  $("find").addEventListener("input", function () {
+    var q = this.value.trim().toLowerCase().replace(/ё/g, "е").split(/\s+/), n = 0;
+    rows.forEach(function (r) { var ok = q.every(function (w) { return r[1].indexOf(w) >= 0; }); r[0].hidden = !ok; n += ok; });
+    document.querySelectorAll(".group").forEach(function (b) { b.hidden = !b.querySelector("li:not([hidden])"); });
+    $("found").textContent = !this.value.trim() ? "" : n ? "Нашлось: " + n : "Такой рыбы в прайсе нет. Впишите её ниже, Сергей ответит.";
+  });
+
+  $("ownform").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var v = $("own").value.trim();
+    if (!v) { $("own").value = ""; $("own").reportValidity(); return; }
+    var id = "own:" + v.toLowerCase();
+    if (!inList(id)) list.push({ id: id, name: v, qty: 1, own: true });
+    $("own").value = ""; render();
+  });
+
+  /* соседи: подсказка по группам из каталога */
+  function advice() {
+    var f = list.map(function (x) { return byId(x.id); }).filter(Boolean), has = function (g) { return f.filter(function (x) { return x.group === g; }).length; }, t = [];
+    if (f.some(function (x) { return window.GROUPS[x.group].mbuna; }) && (has("aulonocara") || has("hap"))) t.push("В списке драчливая мбуна и спокойные рыбы. Вместе их лучше не селить: напишите Сергею, если аквариум один.");
+    if (has("aulonocara") > 1) t.push("Разные аулонокары скрещиваются. В одном аквариуме держите один вид.");
+    return t.join(" ");
+  }
+
+  function toggle(id, name) {
+    if (inList(id)) list = list.filter(function (x) { return x.id !== id; });
+    else list.push({ id: id, name: name, qty: 1, size: (byId(id).prices || [[""]])[0][0] });
+    render();
+  }
+  function thumb(x) {
+    var f = byId(x.id), n = el(f && f.art ? "img" : "i");
+    if (f && f.art) { n.src = "img/tank/" + f.art + "-s.webp"; n.alt = ""; }
+    return n;
+  }
+  function message() {
+    var t = "Здравствуйте, Сергей! ";
+    t += list.length ? "Интересуют рыбы:\n" + list.map(function (x) { return "- " + x.name + ", " + (x.size ? x.size + ", " : "") + x.qty + " шт."; }).join("\n") + "\nПодскажите наличие и цены на сегодня." : "Хочу спросить про рыб.";
+    var c = $("city").value.trim(), k = $("tank").value.trim();
+    if (c) t += "\nГород: " + c;
+    if (k) t += "\nАквариум: " + k;
+    return t;
+  }
+  function links() {
+    $("sms").href = "sms:+375447901645?&body=" + encodeURIComponent(message());
+    $("manual").value = message();
+  }
+
+  function marks() {
+    document.querySelectorAll("[data-add]").forEach(function (b) {
+      var on = !!inList(b.dataset.add);
+      b.setAttribute("aria-pressed", on); b.textContent = on ? "В списке" : "В список";
+      b.setAttribute("aria-label", (on ? "В списке, убрать: " : "В список: ") + byId(b.dataset.add).name);
+    });
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { /* приватный режим: список живёт до закрытия вкладки */ } }
+  function render() {
+    marks(); $("mix").textContent = advice();
+    $("empty").hidden = list.length > 0;
+    $("lines").replaceChildren.apply($("lines"), list.map(function (x) {
+      var li = el("li"), q = el("div", "qty"), out = el("output", "", x.qty);
+      var btn = function (label, d, fn, dis) {
+        var b = el("button", "ic"); b.type = "button"; b.innerHTML = icon(d); b.disabled = !!dis;
+        b.setAttribute("aria-label", label + ": " + x.name);
+        b.dataset.k = label + x.id;
+        b.addEventListener("click", function () {
+          fn(); render();
+          var again = Array.from(document.querySelectorAll(".ic")).find(function (n) { return n.dataset.k === b.dataset.k && !n.disabled; });
+          (again || $("lines").querySelector(".ic:not(:disabled)") || $("ig")).focus({ preventScroll: true });
+        });
+        return b;
+      };
+      q.append(btn("Меньше", "M4 10h12", function () { x.qty--; }, x.qty <= 1), out,
+        btn("Больше", "M4 10h12M10 4v12", function () { x.qty++; }, x.qty >= 99));
+      var nm = el("span", "", x.name), f = byId(x.id);
+      if (f && f.prices) {
+        var sel = el("select"); sel.setAttribute("aria-label", "Размер: " + x.name);
+        f.prices.forEach(function (p) { var o = el("option", "", p[0] + ", " + p[1] + " руб."); o.value = p[0]; sel.append(o); });
+        if (!f.prices.some(function (p) { return p[0] === x.size; })) x.size = f.prices[0][0];
+        sel.value = x.size; sel.addEventListener("change", function () { x.size = sel.value; save(); links(); });
+        nm.append(sel);
+      }
+      li.append(nm, q, btn("Убрать", "M5 5l10 10M15 5L5 15", function () {
+        list = list.filter(function (y) { return y !== x; });
+      }));
+      return li;
+    }));
+
+    var n = list.length;
+    $("bar").hidden = !n || orderSeen;
+    $("minis").replaceChildren.apply($("minis"), list.slice(-3).map(thumb));
+    $("count").textContent = n + " " + plural(n, "вид", "вида", "видов");
+    $("status").textContent = ""; $("manual").hidden = true;
+    save(); links();
+  }
+
+  var orderSeen = false;
+  new IntersectionObserver(function (e) {
+    orderSeen = e[0].isIntersecting; $("bar").hidden = !list.length || orderSeen;
+  }).observe($("order"));
+
+  $("city").addEventListener("input", links);
+  $("tank").addEventListener("input", links);
+  /* Сначала копия, потом переход в этой же вкладке: так работает и встроенный браузер Instagram.
+     Список сохранён, при возврате он на месте. */
+  function copyOld(text) {
+    var t = $("manual"), ok = false;
+    t.hidden = false; t.value = text; t.focus({ preventScroll: true }); t.select();
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    if (ok) t.hidden = true;
+    return ok;
+  }
+  $("ig").addEventListener("click", function (e) {
+    e.preventDefault();
+    var url = this.href, text = message();
+    function done(ok) {
+      $("status").textContent = ok ? "Текст скопирован. Вставьте его в сообщение Сергею."
+        : "Скопировать не вышло. Скопируйте текст ниже и напишите @malawianfish в Instagram.";
+      if (ok) setTimeout(function () { location.href = url; }, 700);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText)
+      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(copyOld(text)); });
+    else done(copyOld(text));
+  });
+  /* плашка со списком не закрывает ленту видов */
+  function lift() {
+    var r = $("strip").getBoundingClientRect(), over = innerHeight - r.top;
+    $("bar").style.setProperty("--up", (over > 0 && r.bottom > innerHeight - 74 ? over : 0) + "px");
+  }
+  addEventListener("scroll", lift, { passive: true }); addEventListener("resize", lift); new ResizeObserver(lift).observe(stage);
+  render(); lift();
+  var start = byId(decodeURIComponent(location.hash.slice(1))); if (start) show(start.id, true);
+})();

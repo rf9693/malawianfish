@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Malawianfish: живой аквариум цихлид озера Малави</title>
+<meta name="description" content="Цихлиды озера Малави от заводчика Сергея Дубского: содержание, совместимость, размножение и кормление каждого вида. Доставка по Беларуси и в Россию.">
+<meta name="theme-color" content="#0f6b82">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Malawianfish: живой аквариум цихлид озера Малави">
+<meta property="og:description" content="Выберите рыбу, узнайте, как её содержать, и отправьте список Сергею.">
+<meta property="og:image" content="https://rf9693.github.io/malawianfish/img/og.jpg">
+<link rel="icon" href="img/icon.png">
+<link rel="preload" href="fonts/ProstoOne-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#price">К прайсу и списку видов</a>
+
+<main>
+<section class="stage" id="stage" aria-label="Аквариум">
+  <canvas id="water" aria-hidden="true"></canvas>
+  <header class="top">
+    <a class="brand" href="#stage" id="brand">Malawianfish</a>
+    <nav aria-label="Разделы">
+      <a href="#price">Прайс</a>
+      <a href="#home">Питомник</a>
+      <a href="#launch">Аквариумы</a>
+      <a href="#order">Заказ</a>
+    </nav>
+    <a class="call" href="tel:+375447901645">+375 44 790-16-45</a>
+  </header>
+
+  <div class="hello" id="hello">
+    <h1>Цихлиды Малави из&nbsp;питомника Сергея Дубского</h1>
+    <p>Коснитесь рыбы: узнаете, как её содержать, с&nbsp;кем селить, чем кормить и&nbsp;как разводить.</p>
+    <div class="row">
+      <button class="btn" type="button" id="tour">Смотреть по одной</button>
+      <button class="btn ghost" type="button" id="feed">Покормить рыб</button>
+    </div>
+  </div>
+
+  <div class="pilot" id="pilot" hidden>
+    <button class="btn ghost" type="button" id="back">Вся стая</button>
+    <button class="ic" type="button" id="prev" aria-label="Предыдущая рыба"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4l-6 6 6 6"/></svg></button>
+    <button class="ic" type="button" id="next" aria-label="Следующая рыба"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4l6 6-6 6"/></svg></button>
+  </div>
+  <article class="card" id="card" tabindex="-1" hidden></article>
+  <p class="credit" id="credit" hidden></p>
+  <span class="tip" id="tip" aria-hidden="true" hidden></span>
+</section>
+
+<nav class="strip" id="strip" aria-label="Виды рыб"></nav>
+
+<section class="price" id="price">
+  <div class="head">
+    <h2>Прайс</h2>
+    <p>Цены за&nbsp;рыбу в&nbsp;белорусских рублях, из&nbsp;прайса Сергея в&nbsp;Instagram. У&nbsp;каждой указан месяц: чем он старше, тем вернее цену стоит уточнить. Отметьте рыб, и&nbsp;сайт соберёт готовое сообщение.</p>
+  </div>
+  <div class="find"><label for="find">Найти рыбу</label><input id="find" type="search" autocomplete="off" placeholder="Например, зебра"><p id="found" role="status"></p></div>
+  <div id="groups"></div>
+  <form class="own" id="ownform">
+    <div><h3>Ищете другой вид?</h3><p>Коллекция меняется. Впишите название, и&nbsp;оно попадёт в&nbsp;список.</p></div>
+    <label>Название вида<input id="own" maxlength="80" required></label>
+    <button class="btn">Добавить в список</button>
+  </form>
+  <noscript><p>Каталогу нужен JavaScript. Без него просто позвоните: <a href="tel:+375447901645">+375 44 790-16-45</a>.</p></noscript>
+</section>
+
+<section class="home" id="home">
+  <div class="home-text">
+    <h2>Больше полусотни видов в&nbsp;одном питомнике</h2>
+    <p>За 13 лет Сергей привёз рыб из Германии, Украины, России, Польши и&nbsp;Сингапура. Здесь он их и&nbsp;разводит.</p>
+    <p>На ужин бывают варёные мидии, после двух разгрузочных дней. А&nbsp;в аквариуме на 540&nbsp;литров чёрную мраморную крошку сменил белый кварцевый песок.</p>
+    <dl>
+      <div><dt>Аквариум</dt><dd>от 200 л</dd></div>
+      <div><dt>Температура</dt><dd>25–28 °C</dd></div>
+      <div><dt>Кислотность</dt><dd>pH 7,5–9</dd></div>
+      <div><dt>Жёсткость</dt><dd>10–25 dGH</dd></div>
+    </dl>
+    <p>Это общий ориентир для малавийцев. Под ваш объём и&nbsp;соседей Сергей подскажет точнее, консультация бесплатная.</p>
+  </div>
+  <figure class="ph a"><img loading="lazy" src="img/colony.webp" width="722" height="1120" alt="Синие плацидохромисы и розовая цихлида крупным планом"></figure>
+  <figure class="ph b"><img loading="lazy" src="img/feeding.webp" width="722" height="1120" alt="Крупная синяя рыба с белыми губами ест мидию"><figcaption>Мидии на ужин</figcaption></figure>
+</section>
+
+<section class="launch" id="launch">
+  <figure class="ph"><img loading="lazy" src="img/launch-1000.webp" width="722" height="900" alt="Большой аквариум с серыми камнями и рыбами на тёмной тумбе"><figcaption>1000 литров, г.&nbsp;п.&nbsp;Солнечный</figcaption></figure>
+  <div>
+    <h2>Аквариум под ключ</h2>
+    <p>Этот запущен с нуля: ёмкость, тумба на металлическом каркасе, камни, оборудование и&nbsp;рыбы.</p>
+    <ul>
+      <li><b>Запуск</b> от пустого угла до первых рыб</li>
+      <li><b>Обслуживание</b> уже работающего аквариума</li>
+      <li><b>Корма и&nbsp;оборудование</b> вместе с&nbsp;рыбой или отдельно</li>
+      <li><b>Магазинам</b> сотрудничество, условия по телефону</li>
+    </ul>
+    <a class="btn light" href="tel:+375447901645">Обсудить по телефону</a>
+  </div>
+</section>
+
+<section class="order" id="order">
+  <div class="order-text">
+    <h2>Список для&nbsp;Сергея</h2>
+    <p>Доставка по Беларуси и&nbsp;в&nbsp;Россию. Способ, срок и&nbsp;стоимость Сергей назовёт, когда узнает ваш город и&nbsp;рыб.</p>
+    <p><b>К каждому заказу подарок.</b></p>
+    <div class="phones">
+      <a href="tel:+375447901645"><b>+375 44 790-16-45</b> А1</a>
+      <a href="tel:+375447409801"><b>+375 44 740-98-01</b> МТС</a>
+      <a href="https://www.instagram.com/malawianfish/" target="_blank" rel="noopener"><b>@malawianfish</b> Instagram</a>
+    </div>
+  </div>
+  <div class="paper">
+    <p class="empty" id="empty">Пока пусто. <a href="#price">Отметьте рыб в&nbsp;прайсе</a> или просто позвоните.</p>
+    <ul class="lines" id="lines"></ul>
+    <p class="mix" id="mix" role="status"></p>
+    <div class="fields">
+      <label>Ваш город <input id="city" autocomplete="address-level2" placeholder="Например, Гомель"></label>
+      <label>Объём аквариума <input id="tank" placeholder="Например, 300 л"></label>
+    </div>
+    <div class="send">
+      <a class="btn" id="ig" href="https://ig.me/m/malawianfish">Скопировать и открыть Instagram</a>
+      <a class="btn ghost" id="sms" href="sms:+375447901645">Отправить СМС</a>
+    </div>
+    <p class="status" id="status" role="status"></p>
+    <textarea id="manual" readonly hidden aria-label="Текст сообщения"></textarea>
+  </div>
+</section>
+</main>
+
+<footer>
+  <details>
+    <summary>Откуда сведения и снимки</summary>
+    <p>Описания рыб и&nbsp;питомника взяты из подписей Сергея в&nbsp;Instagram. Размеры, объёмы, соседи, корм и&nbsp;размножение сведены из справочников и&nbsp;страниц заводчиков. Это ориентир, под ваш аквариум Сергей уточнит.</p>
+    <ul>
+      <li>Почти все виды: <a href="https://www.seriouslyfish.com/">Seriously Fish</a>, <a href="https://ciklid.org/">Nordiska Ciklidsällskapet</a>, <a href="https://malawi.si/">Malawi.si</a>, <a href="https://www.fishbase.se/">FishBase</a>, <a href="https://malawicichlids.com/">Malawi Cichlids</a>, <a href="https://ronscichlids.com/">Ron’s Cichlids</a></li>
+      <li>Литобатес: <a href="https://www.practicalfishkeeping.co.uk/features/otopharynx-lithobates-tanzania/">Practical Fishkeeping</a>, <a href="https://www.aquaticcommunity.com/cichlid/otopharynxlithobates.php">Aquatic Community</a></li>
+      <li>Аулонокары: <a href="https://www.seriouslyfish.com/species/aulonocara-hansbaenschi">Seriously Fish</a>, <a href="https://en.aqua-fish.net/fish/ruby-red-peacock">Aqua-Fish</a>, <a href="https://www.aquariumfishparadise.com.au/dragonblood-peacock-aulonocara-baenschi/">Aquarium Fish Paradise</a></li>
+      <li>Фенохилус и Мдока: <a href="https://www.foraquarist.com/en/inspiration/414-skusenosti-s-non-mbuna-z-jazera-malawi-placidochromis-phenochilus">ForAquarist</a>, <a href="https://ronscichlids.com/products/mdoka-white-lips">Ron’s Cichlids</a></li>
+      <li>Мзобо Магунга: <a href="https://ronscichlids.com/products/msobo-deep">Ron’s Cichlids</a>, <a href="https://guidarium.com/fishes/msobo-mbuna">Guidarium</a></li>
+      <li>Полит: <a href="https://www.practicalfishkeeping.co.uk/features/pseudotropheus-sp--polit-lion-s-cove/">Practical Fishkeeping</a>, <a href="https://coburgaquarium.com.au/products/pseudotropheus-polit">Coburg Aquarium</a></li>
+      <li>Фото фенохилуса: <a href="https://commons.wikimedia.org/wiki/File:Placidochromis_phenochilus,_Shedd_Aquarium,_2013.jpg">mark6mauno</a>, <a href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA 2.0</a>, рыба вырезана из фона, вырезка под той же лицензией</li>
+      <li>Фото Мдоки: <a href="https://commons.wikimedia.org/wiki/File:Zoo_K%C3%B6ln_Placidochromis_phenochilus_31122014_2.jpg">Vassil</a>, CC0, рыба вырезана из фона</li>
+    </ul>
+  </details>
+</footer>
+
+<a class="bar" id="bar" href="#order" hidden><span class="minis" id="minis"></span><span id="count"></span><b>К списку</b></a>
+
+<script src="js/fish.js"></script>
+<script src="js/tank.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

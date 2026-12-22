@@ -41,7 +41,7 @@
     "s+=(fract(sin(dot(floor(gl_FragCoord.xy*.6),vec2(12.99,78.2)))*43758.5)-.5)*.045;c=mix(c,s,smoothstep(0.,.22,d));}" +
     "gl_FragColor=vec4(c,1.);}");
 
-  /* рыба: модель из img/tank/3d. a = точка в долях длины рыбы и гибкость плавника, e = место на картинке, n = нормаль и вид поверхности (0 кожа, .5 глаз, 1 плавник).
+  /* рыба: модель из img/tank/3d. a = точка в долях длины рыбы и гибкость плавника, e = место на картинке, n = нормаль и вид поверхности (0 кожа, к хвосту до .15, .5 глаз, 1 плавник).
      part 0 = тело, 1 = плотная часть плавников, 2 = их прозрачный край */
   var body = prog("attribute vec4 a;attribute vec4 n;attribute vec2 e;uniform vec2 r;uniform vec3 pos;uniform vec4 m;uniform float s;varying vec2 v,h;varying vec3 nn,tt,bb;varying float kd;" +
     "vec3 yw(vec3 q){float c=cos(m.y),e=sin(m.y);q.xy=vec2(q.x*c+q.y*e,q.y*c-q.x*e);c=cos(m.x);e=sin(m.x);return vec3(q.x*c+q.z*e,q.y,q.z*c-q.x*e);}" +
@@ -55,7 +55,7 @@
     "if(part>.5&&part<1.5&&c.a<.5||part>1.5&&(c.a>=.5||c.a<.01))discard;" +
     "float fin=smoothstep(.7,.9,kd),eye=smoothstep(.2,.4,kd)*(1.-fin);vec3 n=normalize(nn);if(n.z<0.)n*=fin>.5?-1.:1.;" +
     "if(rel>.5&&kd<.2||rel>.5&&kd>.9&&v.y<.84){vec3 b=texture2D(y,v).xyz*2.-1.;n=normalize(n*b.z+(tt*b.x+bb*b.y)*.8);}" +
-    "float b=1.-fin,d=dot(n,vec3(-.22,.80,.56))-.56;d*=1.-fin*.6;" +
+    "float en=kd<.2?min(kd/.15,1.):0.;vec3 q=normalize(cross(tt,bb));n=normalize(mix(n,q.z<0.?-q:q,en));fin=max(fin,en);float b=1.-fin,d=dot(n,vec3(-.22,.80,.56))-.56;d*=1.-fin*.6;" +
     "float lit=dot(c.rgb,vec3(.3,.59,.11));c.rgb*=1.+d*(d>0.?.62*(1.-lit*.9):.34+.3*lit);" +                                               // свет сверху, бок в профиль остаётся как на снимке
     "float l=cau(mod(h*vec2(3.2,1.7)+g.z,6.2832)-250.,t*.55+23.);c.rgb+=c.a*min(l,1.)*.17*mix(.5,clamp(.3+n.y,0.,1.),b)*(1.-g.x)*(1.-lit*.6);" +
     "float sp=max(dot(n,vec3(-.125,.453,.883)),0.);c.rgb+=c.a*vec3(.80,.94,1.)*(b*pow(sp,34.)*.13+eye*pow(sp,140.)*.75);" +   // влажный блик
@@ -259,6 +259,7 @@
     shoal.slice().sort(function (a, b) { return a.z - b.z; }).forEach(function (f) {
       var o = tex[f.s], m = focus === f.s && f.lead && o.big || o.m;
       if (!m || f.a < .01) return;
+      gl.clear(gl.DEPTH_BUFFER_BIT);   // рыбы идут от дальней к ближней и не протыкают друг друга
       if (m.n) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, m.n); }
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, m.t); gl.uniform1f(body.u.rel, m.n ? 1 : 0);
       gl.uniform3f(body.u.pos, f.x, f.y, f.z);

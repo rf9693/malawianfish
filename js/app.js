@@ -107,10 +107,27 @@
   var more = el("a", "", "Весь прайс: " + FISH.length + " " + plural(FISH.length, "вид", "вида", "видов")); more.href = "#price"; $("strip").append(more);
 
   /* прайс */
-  var rows = [];
+  var rows = [], chips = [];
+  function chip(g, text, n) {
+    var b = el("button", "", text + " "); b.type = "button"; b.append(el("span", "", n)); b.dataset.g = g;
+    b.addEventListener("click", function () { $("find").value = ""; pick(g); });
+    chips.push(b); $("chips").append(b);
+  }
+  /* группа и поиск сменяют друг друга: иначе поиск внутри группы молча ничего не находит */
+  function pick(g) {
+    chips.forEach(function (b) {
+      var on = b.dataset.g === g; b.setAttribute("aria-pressed", on);
+      if (on) $("chips").scrollTo({ left: b.offsetLeft - ($("chips").clientWidth - b.offsetWidth) / 2 });
+    });
+    rows.forEach(function (r) { r[0].hidden = false; r[2].hidden = !!g && r[2].dataset.g !== g; });
+    $("found").textContent = "";
+    if ($("groups").getBoundingClientRect().top < 0) $("groups").scrollIntoView({ behavior: "instant" });
+  }
+  chip("", "Все", FISH.length);
   Object.keys(window.GROUPS).forEach(function (g) {
     var own = FISH.filter(function (f) { return f.group === g; }); if (!own.length) return;
-    var box = el("div", "group"), t = el("div"), ul = el("ul", "rows");
+    var box = el("div", "group"), t = el("div"), ul = el("ul", "rows"), name = window.GROUPS[g].title.replace(/^Мбуна: /, "");
+    box.dataset.g = g; chip(g, name[0].toUpperCase() + name.slice(1), own.length);
     t.append(el("h3", "", window.GROUPS[g].title), el("p", "", window.GROUPS[g].note));
     own.forEach(function (f) {
       var li = el("li", f.art ? "" : "bare"), im = el(f.art ? "img" : "span"), n = el("div"), see = el("button", "see", f.name);
@@ -124,7 +141,9 @@
     box.append(t, ul); $("groups").append(box);
   });
 
+  pick("");
   $("find").addEventListener("input", function () {
+    pick("");
     var q = this.value.trim().toLowerCase().replace(/ё/g, "е").split(/\s+/), n = 0;
     rows.forEach(function (r) { var ok = q.every(function (w) { return r[1].indexOf(w) >= 0; }); r[0].hidden = !ok; n += ok; });
     document.querySelectorAll(".group").forEach(function (b) { b.hidden = !b.querySelector("li:not([hidden])"); });
@@ -178,6 +197,16 @@
       b.setAttribute("aria-label", (on ? "В списке, убрать: " : "В список: ") + byId(b.dataset.add).name);
     });
   }
+  /* сумма по выбранным размерам; виды без цены не угадываем */
+  function total() {
+    var sum = 0, ask = false;
+    list.forEach(function (x) {
+      var f = byId(x.id), p = f && f.prices && f.prices.find(function (q) { return q[0] === x.size; });
+      if (p) sum += p[1] * x.qty; else ask = true;
+    });
+    $("total").hidden = !sum;
+    $("total").replaceChildren("По прайсу ", el("b", "", sum + "\u00a0руб."), (ask ? " без рыб с ценой по запросу" : "") + ", цены и наличие Сергей подтвердит.");
+  }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { /* приватный режим: список живёт до закрытия вкладки */ } }
   function render() {
     marks(); $("mix").textContent = advice();
@@ -202,7 +231,7 @@
         var sel = el("select"); sel.setAttribute("aria-label", "Размер: " + x.name);
         f.prices.forEach(function (p) { var o = el("option", "", p[0] + ", " + p[1] + " руб."); o.value = p[0]; sel.append(o); });
         if (!f.prices.some(function (p) { return p[0] === x.size; })) x.size = f.prices[0][0];
-        sel.value = x.size; sel.addEventListener("change", function () { x.size = sel.value; save(); links(); });
+        sel.value = x.size; sel.addEventListener("change", function () { x.size = sel.value; save(); links(); total(); });
         nm.append(sel);
       }
       li.append(nm, q, btn("Убрать", "M5 5l10 10M15 5L5 15", function () {
@@ -216,7 +245,7 @@
     $("minis").replaceChildren.apply($("minis"), list.slice(-3).map(thumb));
     $("count").textContent = n + " " + plural(n, "вид", "вида", "видов");
     $("status").textContent = ""; $("manual").hidden = true;
-    save(); links();
+    save(); links(); total();
   }
 
   var orderSeen = false;

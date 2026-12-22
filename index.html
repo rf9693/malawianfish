@@ -59,6 +59,7 @@
     <p>Цены за&nbsp;рыбу в&nbsp;белорусских рублях, из&nbsp;прайса Сергея в&nbsp;Instagram. У&nbsp;каждой указан месяц: чем он старше, тем вернее цену стоит уточнить. Отметьте рыб, и&nbsp;сайт соберёт готовое сообщение.</p>
   </div>
   <div class="find"><label for="find">Найти рыбу</label><input id="find" type="search" autocomplete="off" placeholder="Например, зебра"><p id="found" role="status"></p></div>
+  <div class="chips" id="chips" role="group" aria-label="Группы рыб"></div>
   <div id="groups"></div>
   <form class="own" id="ownform">
     <div><h3>Ищете другой вид?</h3><p>Коллекция меняется. Впишите название, и&nbsp;оно попадёт в&nbsp;список.</p></div>
@@ -114,6 +115,7 @@
   <div class="paper">
     <p class="empty" id="empty">Пока пусто. <a href="#price">Отметьте рыб в&nbsp;прайсе</a> или просто позвоните.</p>
     <ul class="lines" id="lines"></ul>
+    <p class="total" id="total"></p>
     <p class="mix" id="mix" role="status"></p>
     <div class="fields">
       <label>Ваш город <input id="city" autocomplete="address-level2" placeholder="Например, Гомель"></label>

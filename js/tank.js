@@ -22,7 +22,7 @@
       if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(o));
       gl.attachShader(p, o);
     });
-    gl.bindAttribLocation(p, 0, "a"); gl.bindAttribLocation(p, 1, "n"); gl.linkProgram(p);
+    gl.bindAttribLocation(p, 0, "a"); gl.bindAttribLocation(p, 1, "n"); gl.bindAttribLocation(p, 2, "e"); gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) broken = true;
     var u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
     for (var i = 0; i < n; i++) { var nm = gl.getActiveUniform(p, i).name; u[nm] = gl.getUniformLocation(p, nm); }
@@ -41,22 +41,24 @@
     "s+=(fract(sin(dot(floor(gl_FragCoord.xy*.6),vec2(12.99,78.2)))*43758.5)-.5)*.045;c=mix(c,s,smoothstep(0.,.22,d));}" +
     "gl_FragColor=vec4(c,1.);}");
 
-  /* рыба объёмная: a = место на снимке, толщина тела и удалённость плавника от тела; n = куда смотрит поверхность.
-     Правый и левый бок рисуются по очереди, side = +1 или -1 */
-  var body = prog("attribute vec4 a;attribute vec3 n;uniform vec2 r;uniform vec3 pos;uniform vec4 m;uniform vec2 s;uniform float side;varying vec2 v;varying vec3 nn;varying float th;" +
-    "void main(){v=a.xy;th=a.z;float u=a.x,am=m.w*(.10+.9*u*u),w=u*4.6-m.z,fl=u*11.-m.z*1.25+a.y*2.;" +
-    "float k=am*4.6*cos(w)+a.w*.20*cos(fl),t=a.z*side;" +
-    "vec3 p=s.x*vec3(u-.42-t*k,(.5-a.y)*s.y/s.x,am*sin(w)+m.w*.1*sin(m.z)+t+a.w*.018*sin(fl));" +
-    "vec3 q=vec3(n.x-k*n.z*side,n.y,n.z*side+k*n.x);" +
-    "float c=cos(m.y),e=sin(m.y);p.xy=vec2(p.x*c+p.y*e,p.y*c-p.x*e);q.xy=vec2(q.x*c+q.y*e,q.y*c-q.x*e);" +
-    "c=cos(m.x);e=sin(m.x);p=vec3(p.x*c+p.z*e,p.y,p.z*c-p.x*e)+pos;nn=vec3(q.x*c+q.z*e,q.y,q.z*c-q.x*e);" +
-    "float d=1400./(1400.-p.z);gl_Position=vec4(p.xy*d*2./r,0.,1.);}",
-    "uniform sampler2D x;uniform vec3 A;uniform vec3 g;uniform float t;varying vec2 v;varying vec3 nn;varying float th;" + CAU +
-    "void main(){vec4 c=texture2D(x,vec2(.006)+v*.988,g.x*2.6);if(c.a<.01)discard;" +
-    "vec3 n=normalize(nn);float b=smoothstep(0.,.03,th),d=dot(n,vec3(-.22,.80,.56))-.56;" +
+  /* рыба: модель из img/tank/3d. a = точка в долях длины рыбы и гибкость плавника, e = место на картинке, n = нормаль и вид поверхности (0 кожа, .5 глаз, 1 плавник).
+     part 0 = тело, 1 = плотная часть плавников, 2 = их прозрачный край */
+  var body = prog("attribute vec4 a;attribute vec4 n;attribute vec2 e;uniform vec2 r;uniform vec3 pos;uniform vec4 m;uniform float s;varying vec2 v,h;varying vec3 nn,tt,bb;varying float kd;" +
+    "vec3 yw(vec3 q){float c=cos(m.y),e=sin(m.y);q.xy=vec2(q.x*c+q.y*e,q.y*c-q.x*e);c=cos(m.x);e=sin(m.x);return vec3(q.x*c+q.z*e,q.y,q.z*c-q.x*e);}" +
+    "void main(){v=e;kd=n.w;h=vec2(a.x,.5-a.y);float u=a.x,am=m.w*(.10+.9*u*u),w=u*4.6-m.z,fl=u*11.-m.z*1.25-a.y*2.;" +
+    "float k=am*4.6*cos(w)+m.w*1.8*u*sin(w)+a.w*.20*cos(fl);" +
+    "vec3 p=s*vec3(u-.42-a.z*k,a.y,a.z+am*sin(w)+m.w*.1*sin(m.z)+a.w*.018*sin(fl));" +
+    "nn=yw(vec3(n.x-k*n.z,n.y,n.z+k*n.x));tt=yw(vec3(1.,0.,k));bb=yw(vec3(0.,1.,0.));p=yw(p)+pos;" +
+    "float d=1400./(1400.-p.z);gl_Position=vec4(p.xy*d*2./r,-(p.z+900.)/2000.,1.);}",
+    "uniform sampler2D x,y;uniform vec3 A;uniform vec3 g;uniform float t,part,rel;varying vec2 v,h;varying vec3 nn,tt,bb;varying float kd;" + CAU +
+    "void main(){vec4 c=texture2D(x,v,g.x*2.2);if(part<.5&&kd<.9)c.a=max(c.a,.004);" +
+    "if(part>.5&&part<1.5&&c.a<.5||part>1.5&&(c.a>=.5||c.a<.01))discard;" +
+    "float fin=smoothstep(.7,.9,kd),eye=smoothstep(.2,.4,kd)*(1.-fin);vec3 n=normalize(nn);if(n.z<0.)n*=fin>.5?-1.:1.;" +
+    "if(rel>.5&&kd<.2||rel>.5&&kd>.9&&v.y<.84){vec3 b=texture2D(y,v).xyz*2.-1.;n=normalize(n*b.z+(tt*b.x+bb*b.y)*.8);}" +
+    "float b=1.-fin,d=dot(n,vec3(-.22,.80,.56))-.56;d*=1.-fin*.6;" +
     "float lit=dot(c.rgb,vec3(.3,.59,.11));c.rgb*=1.+d*(d>0.?.62*(1.-lit*.9):.34+.3*lit);" +                                               // свет сверху, бок в профиль остаётся как на снимке
-    "float l=cau(mod(v*vec2(3.2,1.7)+g.z,6.2832)-250.,t*.55+23.);c.rgb+=c.a*min(l,1.)*.17*mix(1.-v.y,clamp(.3+n.y,0.,1.),b)*(1.-g.x)*(1.-lit*.6);" +
-    "c.rgb+=c.a*b*vec3(.80,.94,1.)*pow(max(dot(n,vec3(-.125,.453,.883)),0.),34.)*.13;" +   // влажный блик
+    "float l=cau(mod(h*vec2(3.2,1.7)+g.z,6.2832)-250.,t*.55+23.);c.rgb+=c.a*min(l,1.)*.17*mix(.5,clamp(.3+n.y,0.,1.),b)*(1.-g.x)*(1.-lit*.6);" +
+    "float sp=max(dot(n,vec3(-.125,.453,.883)),0.);c.rgb+=c.a*vec3(.80,.94,1.)*(b*pow(sp,34.)*.13+eye*pow(sp,140.)*.75);" +   // влажный блик
     "c.rgb=mix(c.rgb,A*c.a,max(g.x,b*.38*pow(1.-clamp(n.z,0.,1.),3.)));gl_FragColor=vec4(min(c.rgb,vec3(c.a)),c.a)*g.y;}");
 
   var dot = prog("attribute vec3 a;uniform vec2 r;void main(){gl_Position=vec4(a.xy*2./r,0.,1.);gl_PointSize=a.z;}",
@@ -66,58 +68,20 @@
 
   var quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  /* контур тела без плавников по снимку: спина и брюхо в долях высоты картинки, в точках US по длине */
-  var US = [0, .04, .1, .18, .28, .4, .52, .64, .74, .82], SHAPE = {
-    "acei-luwala": [[.57,.447,.281,.167,.1,.1,.14,.24,.33,.4], [.64,.746,.851,.904,.955,.94,.87,.81,.74,.71]],
-    "aurika": [[.532,.439,.255,.153,.153,.167,.252,.361,.401,.41], [.583,.616,.653,.713,.773,.753,.732,.652,.621,.601]],
-    "baenschi": [[.517,.448,.326,.186,.12,.18,.245,.32,.38,.4], [.564,.599,.674,.791,.885,.91,.86,.77,.66,.62]],
-    "fryeri": [[.548,.452,.363,.274,.2,.21,.27,.37,.45,.47], [.61,.699,.774,.842,.91,.94,.9,.86,.78,.72]],
-    "gallireya": [[.388,.332,.237,.164,.14,.16,.2,.27,.32,.33], [.448,.5,.547,.616,.67,.64,.62,.57,.52,.51]],
-    "hajomaylandi": [[.625,.397,.243,.11,.06,.1,.17,.29,.39,.39], [.676,.794,.868,.934,.98,.94,.9,.82,.72,.72]],
-    "johannii": [[.4,.335,.243,.191,.13,.12,.15,.21,.27,.31], [.483,.53,.574,.622,.68,.67,.62,.58,.52,.52]],
-    "lion": [[.425,.339,.23,.144,.153,.161,.217,.313,.391,.423], [.505,.593,.658,.735,.82,.85,.792,.711,.648,.632]],
-    "lithobates": [[.286,.277,.204,.141,.12,.15,.24,.36,.5,.55], [.354,.388,.456,.544,.65,.67,.71,.73,.71,.72]],
-    "magunga": [[.46,.335,.258,.172,.155,.183,.237,.312,.366,.383], [.54,.57,.645,.72,.79,.815,.785,.74,.65,.62]],
-    "mbamba": [[.502,.44,.339,.246,.181,.192,.238,.331,.408,.431], [.545,.603,.671,.71,.77,.78,.749,.671,.592,.571]],
-    "mdoka": [[.562,.53,.349,.231,.13,.125,.18,.3,.41,.43], [.687,.698,.772,.84,.89,.9,.86,.77,.67,.64]],
-    "membe": [[.424,.389,.279,.187,.132,.131,.158,.246,.317,.355], [.527,.532,.556,.578,.604,.645,.65,.625,.57,.542]],
-    "ndonga": [[.329,.289,.235,.161,.13,.17,.2,.25,.37,.41], [.379,.426,.477,.53,.61,.64,.63,.61,.57,.55]],
-    "neon-spot": [[.393,.312,.196,.121,.11,.11,.144,.22,.321,.363], [.485,.549,.601,.636,.701,.718,.676,.634,.566,.549]],
-    "nkhata": [[.437,.373,.247,.152,.13,.145,.2,.31,.42,.45], [.538,.614,.69,.753,.8,.79,.77,.73,.7,.71]],
-    "otter": [[.566,.507,.401,.282,.225,.25,.31,.419,.489,.5], [.634,.672,.74,.79,.829,.819,.779,.719,.669,.659]],
-    "perileucos": [[.37,.285,.19,.135,.125,.135,.18,.25,.32,.34], [.41,.48,.53,.58,.63,.62,.58,.53,.49,.5]],
-    "phenochilus": [[.609,.517,.298,.113,.07,.06,.1,.24,.38,.4], [.788,.801,.828,.894,.93,.95,.91,.83,.7,.66]],
-    "polit": [[.455,.367,.267,.204,.204,.222,.278,.356,.455,.478], [.64,.7,.745,.805,.815,.8,.785,.74,.715,.69]],
-    "red-dragon": [[.402,.316,.194,.089,.037,.044,.088,.177,.266,.272], [.507,.557,.608,.673,.727,.713,.661,.572,.511,.507]],
-    "red-flash": [[.369,.317,.206,.099,.084,.106,.179,.332,.506,.527], [.427,.5,.607,.685,.728,.796,.785,.724,.735,.755]],
-    "red-red": [[.403,.296,.194,.113,.17,.175,.225,.31,.385,.38], [.5,.565,.624,.661,.7,.71,.67,.64,.61,.61]],
-    "red-rubin": [[.469,.447,.368,.241,.155,.165,.215,.33,.4,.41], [.509,.553,.645,.689,.73,.76,.72,.66,.61,.61]],
-    "snow-prince": [[.444,.35,.188,.085,.06,.07,.13,.27,.38,.38], [.607,.684,.786,.872,.94,.96,.9,.82,.76,.76]],
-    "spilonotus": [[.517,.414,.29,.145,.07,.09,.16,.3,.4,.42], [.6,.669,.766,.828,.92,.95,.89,.82,.76,.74]],
-    "trewavasae": [[.463,.396,.258,.216,.162,.177,.197,.252,.34,.362], [.553,.613,.692,.729,.751,.722,.654,.585,.555,.565]],
-    "yellow": [[.466,.44,.34,.254,.2,.165,.19,.27,.385,.48], [.51,.66,.7,.735,.785,.8,.775,.755,.695,.71]],
-    "maingano": [[.411,.319,.205,.135,.13,.15,.165,.21,.31,.365], [.546,.62,.656,.715,.765,.745,.735,.72,.655,.62]],
-    "crabro": [[.41,.346,.235,.18,.135,.125,.15,.2,.32,.385], [.475,.53,.59,.645,.695,.685,.655,.6,.548,.56]],
-    "socolofi": [[.409,.326,.227,.155,.13,.15,.19,.255,.325,.34], [.475,.541,.608,.715,.785,.765,.75,.71,.635,.565]],
-    "kimpuma": [[.467,.365,.19,.073,.03,.06,.15,.27,.39,.47], [.599,.672,.737,.825,.891,.905,.915,.86,.765,.775]],
-    "chilumba": [[.44,.372,.235,.15,.115,.13,.15,.225,.335,.365], [.545,.57,.63,.687,.73,.735,.695,.63,.56,.57]]
-  };
+  /* запасная форма для новой рыбы, у которой есть картинка, но ещё нет модели: спина и брюхо в долях высоты картинки, в точках US по длине */
+  var US = [0, .04, .1, .18, .28, .4, .52, .64, .74, .82], SHAPE = [[.4, .3, .22, .16, .14, .15, .2, .28, .35, .38], [.5, .58, .66, .74, .8, .8, .76, .7, .65, .62]];
   function along(a, u) {
     if (u >= .82) return a[9];
     for (var k = 1; US[k] < u; k++);
     return a[k - 1] + (a[k] - a[k - 1]) * clamp((u - US[k - 1]) / (US[k] - US[k - 1]), 0, 1);
   }
-  function smooth(a, u) { var x = 0, k; for (k = -3; k <= 3; k++) x += along(a, clamp(u + k * .016, 0, 1)); return x / 7; }
-  var NU = 44, NB = 12, ROW = NB + 5, idx = [], i, j;
-  for (i = 0; i < NU; i++) for (j = 0; j < ROW - 1; j++) { var q0 = i * ROW + j; idx.push(q0, q0 + 1, q0 + ROW, q0 + ROW, q0 + 1, q0 + ROW + 1); }
-  var faces = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, faces);
-  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
+  var NU = 44, NB = 12, ROW = NB + 5, i;
   /* сечение тела овальное, к хвосту сходит на нет; плавники остаются тонкими */
-  function mould(id, asp) {
-    var sh = SHAPE[id] || [[.4, .3, .22, .16, .14, .15, .2, .28, .35, .38], [.5, .58, .66, .74, .8, .8, .76, .7, .65, .62]], out = [];
+  function mould(asp) {
+    var out = [], idx = [];
     function at(u, th) {
       u = clamp(u, 0, 1);
-      var a = smooth(sh[0], u), b = smooth(sh[1], u), h = (b - a) / 2, e = clamp((u - .55) / .4, 0, 1);
+      var a = along(SHAPE[0], u), b = along(SHAPE[1], u), h = (b - a) / 2, e = clamp((u - .55) / .4, 0, 1);
       return [u, (a + b) / 2 - h * Math.cos(th), h * asp * (.56 - .14 * clamp(u * 3, 0, 1)) * (1 - e * e * (3 - 2 * e)) * Math.sin(th)];
     }
     for (var c = 0; c <= NU; c++) {
@@ -131,31 +95,64 @@
       }
       [(1 + lo) / 2, 1].forEach(function (v) { out.push(u, v, 0, (v - lo) * asp * 3.2, 0, 0, 1); });
     }
-    var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(out), gl.STATIC_DRAW);
-    return buf;
+    var nv = out.length / 7, i16 = new Int16Array(nv * 16), i8 = new Int8Array(i16.buffer), u16 = new Uint16Array(i16.buffer);
+    for (var sd = 0; sd < 2; sd++) {
+      var sg = sd ? -1 : 1;
+      for (var q = 0; q < nv; q++) {
+        var o = q * 7, w = (sd * nv + q) * 8;
+        [out[o], (.5 - out[o + 1]) * asp, out[o + 2] * sg, clamp(out[o + 3], 0, 1)].forEach(function (x, n) { i16[w + n] = x * 32767; });
+        u16[w + 4] = out[o] * 65535; u16[w + 5] = out[o + 1] * 65535;
+        [out[o + 4], out[o + 5], out[o + 6] * sg, 0].forEach(function (x, n) { i8[w * 2 + 12 + n] = x * 127; });
+      }
+      for (c = 0; c < NU; c++) for (q = 0; q < ROW - 1; q++) { var q0 = sd * nv + c * ROW + q; idx.push(q0, q0 + 1, q0 + ROW, q0 + ROW, q0 + 1, q0 + ROW + 1); }
+    }
+    return { v: buffer(gl.ARRAY_BUFFER, i16), i: buffer(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx)), solid: 0, fins: idx.length, asp: asp };
+  }
+  function buffer(kind, data) { var b = gl.createBuffer(); gl.bindBuffer(kind, b); gl.bufferData(kind, data, gl.STATIC_DRAW); return b; }
+  /* файл модели: 4 числа uint32 (вершин, индексов тела, индексов плавников, высота к длине × 1e6), вершины по 16 байт, индексы */
+  function model(d) {
+    var h = new Uint32Array(d, 0, 4), e = 16 + h[0] * 16;
+    if (d.byteLength !== e + (h[1] + h[2]) * 2) throw new Error("bin");
+    return { v: buffer(gl.ARRAY_BUFFER, new Uint8Array(d, 16, h[0] * 16)), i: buffer(gl.ELEMENT_ARRAY_BUFFER, new Uint8Array(d, e)), solid: h[1], fins: h[2], asp: h[3] / 1e6 };
   }
   var dots = gl.createBuffer();
-  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.enableVertexAttribArray(0);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.enableVertexAttribArray(0); gl.depthFunc(gl.LEQUAL);
 
-  /* изображения: степень двойки, чтобы работали мип-уровни в WebGL 1 */
-  var tex = FISH.map(function () { return { t: null, asp: .42, ready: false }; });
-  function load(s) {                          // картинка нужна, только когда рыба выплыла
-    var o = tex[s], im; if (o.t) return;
-    o.t = gl.createTexture(); im = new Image();
-    im.onload = function () {
-      var c = document.createElement("canvas"); o.asp = im.naturalHeight / im.naturalWidth; c.width = 1024; c.height = o.asp > .5 ? 1024 : 512;
-      c.getContext("2d").drawImage(im, 6, c.height / 128, 1012, c.height * 63 / 64);
-      o.mesh = mould(FISH[s].art, o.asp);
-      gl.bindTexture(gl.TEXTURE_2D, o.t);
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
-      gl.generateMipmap(gl.TEXTURE_2D);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      o.ready = true; still();
-    };
-    im.src = "img/tank/" + FISH[s].art + ".webp";
+  /* у каждой рыбы две модели: лёгкая для стаи и подробная, когда рыбу открыли */
+  var tex = FISH.map(function () { return { lo: null, hi: null, asp: .42, ready: false }; }), DIR = "img/tank/3d/", big = Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), innerWidth < 720 ? 1024 : 2048);
+  function get(url) { return fetch(url).then(function (r) { if (!r.ok) throw new Error(url); return r.arrayBuffer(); }); }
+  function pic(url) { return new Promise(function (ok, no) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = no; im.src = url; }); }
+  function paint(im, w, h, inset) {           // степень двойки, чтобы работали мип-уровни в WebGL 1
+    var c = document.createElement("canvas"), t = gl.createTexture(); c.width = w; c.height = h;
+    c.getContext("2d").drawImage(im, inset, inset, w - inset * 2, h - inset * 2);
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return t;
+  }
+  function load(s) {                          // модель нужна, только когда рыба выплыла
+    var o = tex[s], n = FISH[s].art; if (o.lo) return;
+    o.lo = Promise.all([get(DIR + n + "-s.bin"), pic(DIR + n + "-s.webp")]).then(function (q) {
+      var m = model(q[0]); m.t = paint(q[1], 1024, 1024, 0); return m;
+    }).catch(function () {
+      return pic("img/tank/" + n + ".webp").then(function (im) { var m = mould(im.naturalHeight / im.naturalWidth); m.t = paint(im, 1024, 512, 4); m.plain = true; return m; });
+    }).then(function (m) { o.m = m; o.asp = m.asp; o.ready = true; still(); }, function () {});
+  }
+  function detail(s) {
+    var o = tex[s], n = FISH[s].art; load(s); if (o.hi) return;
+    o.hi = o.lo.then(function () { if (!o.m || o.m.plain) return; return Promise.all([get(DIR + n + ".bin"), pic(DIR + n + ".webp"), pic(DIR + n + "-n.webp")]).then(function (q) {
+      var m = model(q[0]); m.t = paint(q[1], big, big, 0); m.n = paint(q[2], 1024, 1024, 0); o.big = m; trim(s); still();
+    }); }).catch(function () { o.hi = null; });
+  }
+  /* в памяти держим подробными только последние три рыбы */
+  var fine = [];
+  function trim(s) {
+    fine.push(s);
+    while (fine.length > 3) { var k = fine[0] === focus ? 1 : 0, o = tex[fine[k]], m = o.big; fine.splice(k, 1); gl.deleteTexture(m.t); gl.deleteTexture(m.n); gl.deleteBuffer(m.v); gl.deleteBuffer(m.i); o.big = o.hi = null; }
   }
 
   /* стая: на большом экране все виды, на телефоне часть, при каждом заходе другая */
@@ -251,29 +248,30 @@
   }
 
   function draw(t) {
-    gl.viewport(0, 0, cv.width, cv.height);
+    gl.viewport(0, 0, cv.width, cv.height); gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.useProgram(water.p); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.uniform2f(water.u.r, cv.width, cv.height); gl.uniform1f(water.u.t, t); gl.uniform1f(water.u.sy, sandH / H);
     gl.uniform3fv(water.u.A, A); gl.uniform3fv(water.u.B, B); gl.drawArrays(gl.TRIANGLES, 0, 3);
 
-    gl.useProgram(body.p); gl.enableVertexAttribArray(1); gl.enable(gl.CULL_FACE); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, faces);
-    gl.uniform2f(body.u.r, W, H); gl.uniform1f(body.u.t, t);
+    gl.useProgram(body.p); gl.enableVertexAttribArray(1); gl.enableVertexAttribArray(2); gl.enable(gl.DEPTH_TEST);
+    gl.uniform2f(body.u.r, W, H); gl.uniform1f(body.u.t, t); gl.uniform1i(body.u.x, 0); gl.uniform1i(body.u.y, 1);
     var mid = [0, 1, 2].map(function (j) { return A[j] * .55 + B[j] * .45; }); gl.uniform3fv(body.u.A, mid);
     shoal.slice().sort(function (a, b) { return a.z - b.z; }).forEach(function (f) {
-      if (!tex[f.s].ready || f.a < .01) return;
-      gl.bindTexture(gl.TEXTURE_2D, tex[f.s].t);
+      var o = tex[f.s], m = focus === f.s && f.lead && o.big || o.m;
+      if (!m || f.a < .01) return;
+      if (m.n) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, m.n); }
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, m.t); gl.uniform1f(body.u.rel, m.n ? 1 : 0);
       gl.uniform3f(body.u.pos, f.x, f.y, f.z);
       gl.uniform4f(body.u.m, f.yaw, f.pitch || 0, f.ph, f.am || .045);
-      gl.uniform2f(body.u.s, f.L, f.L * tex[f.s].asp);
+      gl.uniform1f(body.u.s, f.L);
       gl.uniform3f(body.u.g, clamp(-f.z / 2300, 0, .86), f.a, f.k * 9);
-      gl.bindBuffer(gl.ARRAY_BUFFER, tex[f.s].mesh);
-      gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 28, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 28, 16);
-      var near = Math.cos(f.yaw) < 0 ? -1 : 1;
-      [-near, near].forEach(function (sd) {        // сначала дальний бок, потом ближний
-        gl.frontFace(sd > 0 ? gl.CCW : gl.CW); gl.uniform1f(body.u.side, sd); gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_SHORT, 0);
-      });
+      gl.bindBuffer(gl.ARRAY_BUFFER, m.v); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.i);
+      gl.vertexAttribPointer(0, 4, gl.SHORT, true, 16, 0); gl.vertexAttribPointer(2, 2, gl.UNSIGNED_SHORT, true, 16, 8); gl.vertexAttribPointer(1, 4, gl.BYTE, true, 16, 12);
+      if (m.solid) { gl.enable(gl.CULL_FACE); gl.uniform1f(body.u.part, 0); gl.drawElements(gl.TRIANGLES, m.solid, gl.UNSIGNED_SHORT, 0); gl.disable(gl.CULL_FACE); }
+      gl.uniform1f(body.u.part, 1); gl.drawElements(gl.TRIANGLES, m.fins, gl.UNSIGNED_SHORT, m.solid * 2);
+      gl.depthMask(false); gl.uniform1f(body.u.part, 2); gl.drawElements(gl.TRIANGLES, m.fins, gl.UNSIGNED_SHORT, m.solid * 2); gl.depthMask(true);
     });
-    gl.disable(gl.CULL_FACE); gl.disableVertexAttribArray(1);
+    gl.disable(gl.DEPTH_TEST); gl.disableVertexAttribArray(1); gl.disableVertexAttribArray(2);
     if (food.length) {
       var q = []; food.forEach(function (p) { q.push(p.x, p.y, p.r * dpr); });
       gl.useProgram(dot.p); gl.bindBuffer(gl.ARRAY_BUFFER, dots); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(q), gl.DYNAMIC_DRAW);
@@ -355,10 +353,11 @@
         var g = shoal.filter(function (f) { return f.lead && f.s !== was; })[0];
         g.s = focus; g.x = -W / 2 - 260; g.y = 0; g.a = 1; load(focus);
       }
+      if (focus >= 0) detail(focus);
       var p = water || ALL; At = rgb(p[0]); Bt = rgb(p[1]); food = []; leanT = 0;
       layout(); shoal.forEach(function (f) { if (!(focus === f.s && f.lead)) pick(f); }); still(); wake();
     },
-    state: function () { return { focus: focus, zone: zone, food: food.length, fish: shoal.map(function (f) { return [f.s, Math.round(f.x), Math.round(f.y), Math.round(f.z), Math.round(f.L)]; }) }; }
+    state: function () { return { focus: focus, ready: tex.filter(function (o) { return o.ready; }).length, plain: tex.filter(function (o) { return o.m && o.m.plain; }).length, fine: focus >= 0 && !!tex[focus].big, zone: zone, food: food.length, fish: shoal.map(function (f) { return [f.s, Math.round(f.x), Math.round(f.y), Math.round(f.z), Math.round(f.L)]; }) }; }
   };
   wake();
 })();

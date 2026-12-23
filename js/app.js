@@ -38,9 +38,9 @@
   }
 
   /* аквариум: стая или одна рыба */
-  var stage = $("stage"), card = $("card"), now = null;
+  var stage = $("stage"), card = $("card"), now = null, shop = false;
   function show(id, quiet) {
-    var f = byId(id), w = f && (f.water || window.GROUPS[f.group].water); now = f ? f.id : null;
+    var was = now, f = byId(id), w = f && (f.water || window.GROUPS[f.group].water); now = f ? f.id : null;
     stage.classList.toggle("one", !!f);
     $("hello").hidden = !!f; $("pilot").hidden = card.hidden = !f; $("credit").hidden = !f || !f.art; stage.classList.toggle("noart", !!f && !f.art);
     stage.style.setProperty("--on", f ? w[2] : ""); stage.style.setProperty("--deep", f ? (w[2] === "#ffffff" ? w[1] : "#ffffff") : "");
@@ -59,7 +59,7 @@
       var buy = el("div", "buy"), cost = el("div", "cost");
       cost.append(sizes(f)); if (f.asof) cost.append(el("small", "", "Цена за " + f.asof));
       buy.append(cost, addButton(f, "btn"));
-      card.replaceChildren(el("h2", "", f.name), el("p", "latin", f.latin), lead, care, el("p", "about", "Цифры по уходу из справочников. Под ваш аквариум Сергей уточнит."), buy);
+      card.replaceChildren(el("h2", "", f.name), el("p", "latin", f.latin), lead, care, el("p", "about", "Цифры по уходу из справочников. Под ваш аквариум Сергей их уточнит."), buy);
       var cr = f.credit || {};
       $("credit").replaceChildren(cr.url ? Object.assign(el("a", "", cr.text), { href: cr.url, target: "_blank", rel: "noopener" }) : cr.text || "Рыба вырезана из снимка Сергея");
     }
@@ -68,11 +68,40 @@
       if (on) $("strip").scrollTo({ left: b.offsetLeft - ($("strip").clientWidth - b.offsetWidth) / 2, behavior: "smooth" });
     });
     marks(); window.Tank.focus(now, w);
+    $("back").textContent = shop ? "К прайсу" : "Вся стая";
+    if (f) $("num").textContent = f.art ? SWIM.indexOf(f) + 1 + " из " + SWIM.length : "";
     if (!quiet) {
-      history.replaceState(null, "", f ? "#" + f.id : location.pathname + location.search);
-      if (stage.getBoundingClientRect().top < -40 || stage.getBoundingClientRect().top > 40) stage.scrollIntoView();
+      /* открытая рыба это отдельная запись в истории: «Назад» на телефоне закрывает карточку, а не сайт */
+      var h = history.state || {};
+      if (f && !was) {
+        history.replaceState({ shoal: 1 }, ""); history.scrollRestoration = "manual";
+        history.pushState({ fish: f.id, inside: 1 }, "", "#" + f.id); history.scrollRestoration = "auto";
+      } else history.replaceState(f ? { fish: f.id, inside: h.inside } : null, "", f ? "#" + f.id : location.pathname + location.search);
+      if (stage.getBoundingClientRect().top < -40 || stage.getBoundingClientRect().top > 40) stage.scrollIntoView({ behavior: shop ? "instant" : "auto" });
       if (f) card.focus({ preventScroll: true });
     }
+  }
+  /* плитка прайса разрастается в аквариум и сворачивается обратно; где браузер так не умеет, просто переход */
+  var calm = matchMedia("(prefers-reduced-motion: reduce)");
+  function morph(a, b, fn) {
+    if (!document.startViewTransition || calm.matches) { fn(); return; }
+    var clear = function () { stage.style.viewTransitionName = ""; document.querySelectorAll(".rows li").forEach(function (l) { l.style.viewTransitionName = ""; }); };
+    clear(); a.style.viewTransitionName = "water";
+    document.startViewTransition(function () { clear(); b.style.viewTransitionName = "water"; fn(); }).finished.then(clear, clear);
+  }
+  function tile(id) { return document.querySelector('.rows li[data-id="' + id + '"]'); }
+  function dive(id) { shop = true; morph(tile(id), stage, function () { show(id); }); }
+  function enter(id) { if (!now) shop = false; show(id); }
+  function leave(quiet) {
+    if (!now) return;
+    if (!shop) { show(null, quiet); if (quiet) stage.scrollIntoView({ behavior: "instant" }); $("tour").focus({ preventScroll: true }); return; }
+    var li = tile(now);
+    morph(stage, li, function () {
+      show(null, true); shop = false;
+      if (!quiet) history.replaceState(null, "", location.pathname + location.search);
+      if (!li.offsetParent) { $("find").value = ""; pick(""); }
+      li.scrollIntoView({ behavior: "instant", block: "center" }); li.querySelector(".see").focus({ preventScroll: true });
+    });
   }
   function near(d) {
     var a = byId(now).art ? SWIM : FISH, i = a.findIndex(function (f) { return f.id === now; });
@@ -82,14 +111,19 @@
     var b = el("button"), im = el("img"); b.type = "button"; b.dataset.id = f.id;
     b.style.setProperty("--w", f.water[0]); b.style.setProperty("--t", f.water[2]);
     im.src = "img/tank/" + f.art + "-s.webp"; im.alt = ""; im.loading = "lazy";
-    b.append(im, f.short); b.addEventListener("click", function () { show(f.id); }); $("strip").append(b);
+    b.append(im, f.short); b.addEventListener("click", function () { enter(f.id); }); $("strip").append(b);
   });
-  stage.addEventListener("fish", function (e) { show(e.detail); });
-  $("tour").addEventListener("click", function () { show(SWIM[0].id); });
+  stage.addEventListener("fish", function (e) { enter(e.detail); });
+  $("tour").addEventListener("click", function () { enter(SWIM[0].id); });
   $("feed").addEventListener("click", function () { window.Tank.feed(); });
   if (!window.Tank.ok) $("feed").hidden = true;
-  $("back").addEventListener("click", function () { show(null); $("tour").focus({ preventScroll: true }); });
-  $("brand").addEventListener("click", function (e) { e.preventDefault(); show(null); });
+  $("back").addEventListener("click", function () { if (history.state && history.state.inside) history.back(); else leave(); });
+  $("brand").addEventListener("click", function (e) { e.preventDefault(); shop = false; show(null); });
+  addEventListener("popstate", function (e) {
+    var s = e.state || {}, f = byId(s.fish || location.hash.slice(1));
+    if (s.shoal) leave(true);
+    else if (f && f.id !== now) { if (!now) shop = false; show(f.id, true); stage.scrollIntoView({ behavior: "instant" }); }
+  });
   $("prev").addEventListener("click", function () { near(-1); $("prev").focus({ preventScroll: true }); });
   $("next").addEventListener("click", function () { near(1); $("next").focus({ preventScroll: true }); });
   $("turn").addEventListener("click", function () { if (window.Tank.turn) window.Tank.turn(Math.PI / 4); });
@@ -117,8 +151,34 @@
     });
     chips.push(b); $("chips").append(b);
   }
-  /* группа и поиск сменяют друг друга: иначе поиск внутри группы молча ничего не находит */
+  /* прежние написания: Сергей и покупатели так пишут, поиск должен их находить */
+  var OLD = { gallireya: "галерея", "snow-white": "фруери", fryeri: "фруери", interruptus: "интеруптус", "redtop-ntumbi": "рэд", otter: "поинт", lithobates: "блек", whitetop: "вайтоп" };
+  /* основные цвета рыбы на её изображении: новичок ищет «синюю», а не «протомеласа» */
+  var HUES = [
+    ["Синие", "#2f55d4", "red-flash otter phenochilus fryeri mbamba spilonotus boadzulu magunga mpanga ndonga trewavasae maingano"],
+    ["Голубые", "#8fc1f2", "membe zebra-blue redtop-ntumbi socolofi pulpican whitetop nkhata chisumulae polit hongi"],
+    ["Жёлтые", "#f7cf1d", "baenschi hajomaylandi ruarwe williamsi chailosi lion yellow hongi auratus-albino"],
+    ["Оранжевые", "#f08a2c", "red-rubin aurika multicolor sprengerae trewavasae-ob kimpuma"],
+    ["Красные", "#dc2222", "red-dragon red-red boadzulu"],
+    ["Фиолетовые", "#7a49c9", "acei-luwala acei-itungi johannii kimpuma gallireya sprengerae"],
+    ["Белые", "#ffffff", "snow-white snow-prince perlmutt polit nkhata"],
+    ["Чёрные", "#14171f", "lithobates mdoka magunga neon-spot acei-ngara perileucos interruptus maingano chilumba crabro"],
+    ["Полосатые", "repeating-linear-gradient(90deg,#14171f 0 4px,#cfe2ff 4px 8px)", "ruarwe crabro mpanga chailosi chilumba ndonga lion gallireya pulpican whitetop kimpuma chisumulae johannii auratus-albino maingano perileucos interruptus"]
+  ];
+  HUES.forEach(function (h) {
+    var ids = h[2].split(" "), b = el("button"), dot = el("i"); b.type = "button"; dot.style.background = h[1];
+    b.append(dot, h[0]); b.setAttribute("aria-pressed", false);
+    b.addEventListener("click", function () {
+      var on = b.getAttribute("aria-pressed") === "true"; $("find").value = ""; pick(""); if (on) return;
+      b.setAttribute("aria-pressed", true); $("groups").classList.add("flat"); $("chips").querySelectorAll("[aria-pressed=true]").forEach(function (c) { c.setAttribute("aria-pressed", false); });
+      rows.forEach(function (r) { r[0].hidden = ids.indexOf(r[0].dataset.id) < 0; });
+      $("found").textContent = h[0] + ": " + ids.length + " " + plural(ids.length, "вид", "вида", "видов");
+    });
+    $("hues").append(b);
+  });
+  /* группа, цвет и поиск сменяют друг друга: иначе поиск внутри группы молча ничего не находит */
   function pick(g) {
+    $("groups").classList.remove("flat"); $("hues").querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", false); });
     chips.forEach(function (b) {
       var on = b.dataset.g === g; b.setAttribute("aria-pressed", on);
       if (on) $("chips").scrollTo({ left: b.offsetLeft - ($("chips").clientWidth - b.offsetWidth) / 2 });
@@ -133,20 +193,21 @@
     box.dataset.g = g; chip(g, name[0].toUpperCase() + name.slice(1), own.length);
     t.append(el("h3", "", window.GROUPS[g].title), el("p", "", window.GROUPS[g].note));
     own.forEach(function (f) {
-      var li = el("li", f.art ? "" : "bare"), im = el(f.art ? "img" : "span"), n = el("div"), see = el("button", "see", f.name);
-      if (f.art) { im.src = "img/tank/" + f.art + "-s.webp"; im.alt = ""; im.loading = "lazy"; }
-      see.type = "button"; see.addEventListener("click", function () { show(f.id); });
+      var li = el("li", f.art ? "" : "bare"), im = el(f.art ? "img" : "span"), n = el("div"), see = el("button", "see", f.name), w = f.water || window.GROUPS[g].water;
+      li.dataset.id = f.id; li.style.setProperty("--w", w[0]); li.style.setProperty("--v", w[1]); li.style.setProperty("--t", w[2]); li.style.setProperty("--d", w[2] === "#ffffff" ? w[1] : "#ffffff");
+      if (f.art) { im.loading = "lazy"; im.src = "img/tank/m/" + f.art + ".webp"; im.alt = ""; im.onerror = function () { im.onerror = null; im.src = "img/tank/" + f.art + ".webp"; }; }
+      see.type = "button"; see.addEventListener("click", function () { dive(f.id); });
       n.append(see, el("i", "", f.latin));
       var c = el("div", "cost"); c.append(sizes(f)); if (f.asof) c.append(el("i", "", "Цена за " + f.asof));
-      rows.push([li, (f.name + " " + f.short + " " + f.latin).toLowerCase().replace(/ё/g, "е"), box]);
-      li.append(im, n, c, addButton(f, "btn ghost")); ul.append(li);
+      rows.push([li, (f.name + " " + f.short + " " + f.latin + " " + (OLD[f.id] || "")).toLowerCase().replace(/ё/g, "е"), box]);
+      li.append(im, n, c, addButton(f, "btn")); ul.append(li);
     });
     box.append(t, ul); $("groups").append(box);
   });
 
   pick("");
   $("find").addEventListener("input", function () {
-    pick("");
+    pick(""); $("groups").classList.toggle("flat", !!this.value.trim());
     var q = this.value.trim().toLowerCase().replace(/ё/g, "е").split(/\s+/), n = 0;
     rows.forEach(function (r) { var ok = q.every(function (w) { return r[1].indexOf(w) >= 0; }); r[0].hidden = !ok; n += ok; });
     document.querySelectorAll(".group").forEach(function (b) { b.hidden = !b.querySelector("li:not([hidden])"); });

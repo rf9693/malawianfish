@@ -25,7 +25,7 @@
     <a class="brand" href="#stage" id="brand">Malawianfish</a>
     <nav aria-label="Разделы">
       <a href="#price">Прайс</a>
-      <a href="#home">Питомник</a>
+      <a href="#home">Разводня</a>
       <a href="#launch">Аквариумы</a>
       <a href="#order">Заказ</a>
     </nav>
@@ -33,7 +33,7 @@
   </header>
 
   <div class="hello" id="hello">
-    <h1>Цихлиды Малави из&nbsp;питомника Сергея Дубского</h1>
+    <h1>Цихлиды Малави из&nbsp;разводни Сергея Дубского</h1>
     <p>Коснитесь рыбы: узнаете, как её содержать, с&nbsp;кем селить, чем кормить и&nbsp;как разводить.</p>
     <div class="row">
       <button class="btn" type="button" id="tour">Смотреть по одной</button>
@@ -44,6 +44,7 @@
   <div class="pilot" id="pilot" hidden>
     <button class="btn ghost" type="button" id="back">Вся стая</button>
     <button class="ic" type="button" id="prev" aria-label="Предыдущая рыба"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4l-6 6 6 6"/></svg></button>
+    <span class="num" id="num"></span>
     <button class="ic" type="button" id="next" aria-label="Следующая рыба"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4l6 6-6 6"/></svg></button>
     <button class="ic" type="button" id="turn" aria-label="Повернуть рыбу" title="Повернуть рыбу"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 10a6.5 6.5 0 1 1-2.2-4.9M16.8 2.4v3.4h-3.4"/></svg></button>
   </div>
@@ -58,9 +59,10 @@
 <section class="price" id="price">
   <div class="head">
     <h2>Прайс</h2>
-    <p>Цены за&nbsp;рыбу в&nbsp;белорусских рублях, из&nbsp;прайса Сергея в&nbsp;Instagram. У&nbsp;каждой указан месяц: чем он старше, тем вернее цену стоит уточнить. Отметьте рыб, и&nbsp;сайт соберёт готовое сообщение.</p>
+    <p>Цены за&nbsp;рыбу в&nbsp;белорусских рублях, из&nbsp;прайса Сергея в&nbsp;Instagram. У&nbsp;каждой указан месяц: чем он старше, тем важнее уточнить цену. Отметьте рыб, и&nbsp;сайт соберёт готовое сообщение.</p>
   </div>
   <div class="find"><label for="find">Найти рыбу</label><input id="find" type="search" autocomplete="off" placeholder="Например, зебра"><p id="found" role="status"></p></div>
+  <div class="hues" id="hues" role="group" aria-label="Цвет рыбы на снимке"><b>По цвету</b></div>
   <div class="chips" id="chips" role="group" aria-label="Группы рыб"></div>
   <div id="groups"></div>
   <form class="own" id="ownform">
@@ -73,16 +75,16 @@
 
 <section class="home" id="home">
   <div class="home-text">
-    <h2>Больше полусотни видов в&nbsp;одном питомнике</h2>
+    <h2>Больше полусотни видов в&nbsp;одной разводне</h2>
     <p>За 13 лет Сергей привёз рыб из Германии, Украины, России, Польши и&nbsp;Сингапура. Здесь он их и&nbsp;разводит.</p>
-    <p>На ужин бывают варёные мидии, после двух разгрузочных дней. А&nbsp;в аквариуме на 540&nbsp;литров чёрную мраморную крошку сменил белый кварцевый песок.</p>
+    <p>После двух разгрузочных дней на ужин бывают варёные мидии. А&nbsp;в аквариуме на 540&nbsp;литров чёрную мраморную крошку сменил белый кварцевый песок.</p>
     <dl>
       <div><dt>Аквариум</dt><dd>от 200 л</dd></div>
       <div><dt>Температура</dt><dd>24–28 °C</dd></div>
       <div><dt>Кислотность</dt><dd>pH 7,6–8,8</dd></div>
       <div><dt>Жёсткость</dt><dd>10–25 dGH</dd></div>
     </dl>
-    <p>Это общий ориентир для малавийцев. Под ваш объём и&nbsp;соседей Сергей подскажет точнее, консультация бесплатная.</p>
+    <p>Это общий ориентир для малавийцев. Под ваш объём и&nbsp;соседей Сергей подскажет точнее. Консультация бесплатная.</p>
   </div>
   <figure class="ph a"><img loading="lazy" src="img/colony.webp" width="722" height="1120" alt="Синие плацидохромисы и розовая цихлида крупным планом"></figure>
   <figure class="ph b"><img loading="lazy" src="img/feeding.webp" width="722" height="1120" alt="Крупная синяя рыба с белыми губами ест мидию"><figcaption>Мидии на ужин</figcaption></figure>
@@ -97,7 +99,7 @@
       <li><b>Запуск</b> от пустого угла до первых рыб</li>
       <li><b>Обслуживание</b> уже работающего аквариума</li>
       <li><b>Корма и&nbsp;оборудование</b> вместе с&nbsp;рыбой или отдельно</li>
-      <li><b>Магазинам</b> сотрудничество, условия по телефону</li>
+      <li><b>Сотрудничество</b> с&nbsp;магазинами, условия по телефону</li>
     </ul>
     <a class="btn light" href="tel:+375447901645">Обсудить по телефону</a>
   </div>
@@ -136,16 +138,16 @@
 <footer>
   <details>
     <summary>Откуда сведения и снимки</summary>
-    <p>Рассказ о&nbsp;питомнике и&nbsp;цены взяты у&nbsp;Сергея: Instagram, прайс и&nbsp;<a href="https://taplink.cc/malawianfish">taplink</a>. Описания рыб собраны из его подписей, снимков и&nbsp;справочников. Размеры, объёмы, соседи, корм и&nbsp;размножение сведены из справочников и&nbsp;страниц заводчиков. Это ориентир, под ваш аквариум Сергей уточнит.</p>
+    <p>Рассказ о&nbsp;разводне и&nbsp;цены взяты у&nbsp;Сергея: из Instagram, прайса и&nbsp;<a href="https://taplink.cc/malawianfish">Taplink</a>. Описания рыб собраны из его подписей, снимков и&nbsp;справочников. Размеры, объёмы, соседи, корм и&nbsp;размножение сведены из справочников и&nbsp;страниц заводчиков. Это ориентир: под ваш аквариум Сергей всё уточнит.</p>
     <ul>
       <li>Почти все виды: <a href="https://www.seriouslyfish.com/">Seriously Fish</a>, <a href="https://ciklid.org/">Nordiska Ciklidsällskapet</a>, <a href="https://malawi.si/">Malawi.si</a>, <a href="https://www.fishbase.se/">FishBase</a>, <a href="https://malawicichlids.com/">Malawi Cichlids</a>, <a href="https://ronscichlids.com/">Ron’s Cichlids</a></li>
       <li>Литобатес: <a href="https://www.practicalfishkeeping.co.uk/features/otopharynx-lithobates-tanzania/">Practical Fishkeeping</a>, <a href="https://www.aquaticcommunity.com/cichlid/otopharynxlithobates.php">Aquatic Community</a></li>
-      <li>Аулонокары: <a href="https://www.seriouslyfish.com/species/aulonocara-hansbaenschi">Seriously Fish</a>, <a href="https://www.seriouslyfish.com/species/aulonocara-baenschi">о баенши</a>, <a href="https://www.seriouslyfish.com/species/aulonocara-jacobfreibergi">о якобфрейберги</a>, <a href="https://en.aqua-fish.net/fish/ruby-red-peacock">Aqua-Fish</a>, <a href="https://www.aquariumfishparadise.com.au/dragonblood-peacock-aulonocara-baenschi/">Aquarium Fish Paradise</a></li>
+      <li>Аулонокары: <a href="https://www.seriouslyfish.com/species/aulonocara-hansbaenschi">Seriously Fish</a>, <a href="https://www.seriouslyfish.com/species/aulonocara-baenschi">Aulonocara baenschi</a>, <a href="https://www.seriouslyfish.com/species/aulonocara-jacobfreibergi">Aulonocara jacobfreibergi</a>, <a href="https://en.aqua-fish.net/fish/ruby-red-peacock">Aqua-Fish</a>, <a href="https://www.aquariumfishparadise.com.au/dragonblood-peacock-aulonocara-baenschi/">Aquarium Fish Paradise</a></li>
       <li>Фенохилус и Мдока: <a href="https://www.foraquarist.com/en/inspiration/414-skusenosti-s-non-mbuna-z-jazera-malawi-placidochromis-phenochilus">ForAquarist</a>, <a href="https://ronscichlids.com/products/mdoka-white-lips">Ron’s Cichlids</a></li>
       <li>Мзобо Магунга: <a href="https://eu-opensci.org/index.php/zoology/article/view/70528">научное описание вида</a>, <a href="https://ronscichlids.com/products/msobo-deep">Ron’s Cichlids</a>, <a href="https://guidarium.com/fishes/msobo-mbuna">Guidarium</a></li>
       <li>Полит: <a href="https://www.practicalfishkeeping.co.uk/features/pseudotropheus-sp--polit-lion-s-cove/">Practical Fishkeeping</a>, <a href="https://coburgaquarium.com.au/products/pseudotropheus-polit">Coburg Aquarium</a></li>
-      <li>Фото фенохилуса: <a href="https://commons.wikimedia.org/wiki/File:Placidochromis_phenochilus,_Shedd_Aquarium,_2013.jpg">mark6mauno</a>, <a href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA 2.0</a>, рыба вырезана из фона, вырезка под той же лицензией</li>
-      <li>Фото Мдоки: <a href="https://commons.wikimedia.org/wiki/File:Zoo_K%C3%B6ln_Placidochromis_phenochilus_31122014_2.jpg">Vassil</a>, CC0, рыба вырезана из фона</li>
+      <li>Фото фенохилуса: <a href="https://commons.wikimedia.org/wiki/File:Placidochromis_phenochilus,_Shedd_Aquarium,_2013.jpg">mark6mauno</a>, <a href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA 2.0</a>, фон убран, вырезка под той же лицензией</li>
+      <li>Фото Мдоки: <a href="https://commons.wikimedia.org/wiki/File:Zoo_K%C3%B6ln_Placidochromis_phenochilus_31122014_2.jpg">Vassil</a>, CC0, фон убран</li>
     </ul>
   </details>
 </footer>
